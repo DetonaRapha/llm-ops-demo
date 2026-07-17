@@ -1,0 +1,29 @@
+# SLOs do serviço de LLM. Versionado de propósito: a confiabilidade é
+# contrato, não constante mágica no código. O avaliador (llmops/slo.py) lê
+# este arquivo; a demo o expõe em GET /slo.
+version: 1
+slos:
+  - name: latency_p95
+    sli: p95(total_ms)
+    target_ms: 3000
+    window: 30d
+  - name: availability
+    sli: 1 - error_rate
+    target: 0.99
+    window: 30d
+  - name: ttft_p95
+    sli: p95(ttft_ms)
+    target_ms: 800
+    window: 30d
+
+# Política de orçamento de erro com alerta por taxa de queima em janela dupla.
+# Dispara só quando a janela curta E a longa passam do limiar (padrão SRE):
+# a longa evita alarme falso de pico; a curta garante reação rápida.
+error_budget_policy:
+  burn_rate_alerts:
+    - short_window: 5m
+      long_window: 1h
+      threshold: 14.4    # queima rápida: gasta 2% do orçamento de 30d em 1h
+    - short_window: 30m
+      long_window: 6h
+      threshold: 6       # queima lenta: gasta 5% do orçamento de 30d em 6h
