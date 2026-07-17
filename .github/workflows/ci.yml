@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install (mock-first, sem API key)
+        run: |
+          python -m pip install --upgrade pip
+          pip install .[dev]
+
+      - name: Validate SLO + dashboard configs
+        run: |
+          python -c "import llmops.slo as s; s.load_objectives('slo/objectives.yaml'); print('SLO ok')"
+          python -c "import json; json.load(open('dashboards/llm.json')); print('dashboard ok')"
+
+      - name: Run tests
+        run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build container
+        run: docker build -t llmops-observability:ci .
+
+      - name: Smoke test (mock, sem key)
+        run: |
+          docker run -d --name llmops -p 8080:8080 llmops-observability:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/healthz; then echo " ok"; break; fi
+            sleep 1
+          done
+          curl -sf -X POST http://127.0.0.1:8080/v1/answer \
+            -H 'Content-Type: application/json' \
+            -d '{"prompt":"O que e febre?"}'
+          curl -sf http://127.0.0.1:8080/metrics | grep -q llm_requests
+          docker rm -f llmops

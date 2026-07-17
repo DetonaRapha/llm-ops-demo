@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Ambientes virtuais e segredos
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Cobertura e logs
+.coverage
+coverage.xml
+htmlcov/
+*.log
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

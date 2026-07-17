@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llmops-observability"
+version = "0.1.0"
+description = "App de LLM instrumentado ponta a ponta: OpenTelemetry (traces/métricas/logs), roteamento barato/caro com fallback, SLO com taxa de queima e deploy conteinerizado."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "DetonaRapha" }]
+keywords = ["llmops", "observability", "opentelemetry", "genai", "slo", "finops"]
+
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn>=0.30,<1.0",
+  "pydantic>=2.7,<3.0",
+  "pydantic-settings>=2.3,<3.0",
+  "pyyaml>=6.0,<7.0",
+  "prometheus-client>=0.20,<1.0",
+  # OpenTelemetry — versões fixadas de propósito. As convenções GenAI ainda são
+  # experimentais e se movem rápido; fixar a semconv evita quebra silenciosa
+  # (ver telemetry.py, que ainda emite os atributos por string + dupla emissão).
+  "opentelemetry-api==1.44.0",
+  "opentelemetry-sdk==1.44.0",
+  "opentelemetry-semantic-conventions==0.65b0",
+  "opentelemetry-exporter-prometheus==0.65b0",
+  "opentelemetry-exporter-otlp-proto-http==1.44.0",
+]
+
+[project.optional-dependencies]
+# Provedor real fica atrás de flag e de extra: a demo e o CI rodam sem isso.
+real = ["anthropic>=0.40,<1.0"]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[project.scripts]
+llmops = "llmops.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/DetonaRapha/llm-ops-demo"
+
+[tool.hatch.build.targets.wheel]
+packages = ["llmops"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
